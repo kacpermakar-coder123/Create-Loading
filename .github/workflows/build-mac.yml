@@ -1,0 +1,40 @@
+name: Build macOS DMG
+
+on:
+  workflow_dispatch: # Pozwala uruchomić budowanie ręcznie jednym kliknięciem
+
+jobs:
+  build:
+    runs-on: macos-latest # Uruchamia darmowy wirtualny komputer Mac
+
+    steps:
+      - name: Pobranie plików z repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalacja bibliotek
+        run: |
+          pip install pyinstaller
+          # Jeśli Twój program używa dodatkowych bibliotek (np. pillow, custom-tkinter), dopisz je poniżej:
+          # pip install nazwa_biblioteki
+
+      - name: Budowanie aplikacji .app
+        run: |
+          pyinstaller --windowed --name "LoadingCreate" LoadingCreate.py
+
+      - name: Pakowanie do pliku .dmg
+        run: |
+          mkdir -p dmg_folder
+          cp -r dist/LoadingCreate.app dmg_folder/
+          ln -s /Applications dmg_folder/Applications
+          hdiutil create -volname "LoadingCreate" -srcfolder dmg_folder -ov -format UDZO LoadingCreate_macOS.dmg
+
+      - name: Zapisanie gotowego pliku .dmg do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: LoadingCreate-macOS-DMG
+          path: LoadingCreate_macOS.dmg
